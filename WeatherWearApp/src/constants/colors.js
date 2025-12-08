@@ -58,3 +58,93 @@ export const UI_COLORS = {
   success: '#28A745',
   warning: '#FFC107',
 };
+
+/**
+ * 날씨별 테마 색상 (피그마 디자인 기반)
+ */
+export const WEATHER_THEMES = {
+  // 맑음 - 노란색/주황색 그라데이션
+  sunny: {
+    gradient: ['#FFB347', '#FFCC33', '#FFE066'],
+    primary: '#FF9500',
+    secondary: '#FFB347',
+    cardBg: 'rgba(255, 255, 255, 0.25)',
+    cardBgSolid: 'rgba(255, 200, 100, 0.3)',
+    text: '#FFFFFF',
+    textSecondary: 'rgba(255, 255, 255, 0.9)',
+    subText: '#8B4513',
+    chartLine: '#FFFFFF',
+    bottomMessage: 'rgba(255, 180, 100, 0.9)',
+  },
+  // 흐림 - 회색/보라색 그라데이션
+  cloudy: {
+    gradient: ['#B8A9C9', '#D4C4E3', '#E8DFF5'],
+    primary: '#9B8AB8',
+    secondary: '#B8A9C9',
+    cardBg: 'rgba(255, 255, 255, 0.35)',
+    cardBgSolid: 'rgba(200, 180, 220, 0.3)',
+    text: '#4A4A4A',
+    textSecondary: 'rgba(74, 74, 74, 0.8)',
+    subText: '#6B5B7A',
+    chartLine: '#FFFFFF',
+    bottomMessage: 'rgba(180, 160, 200, 0.9)',
+  },
+  // 비 - 파란색/청록색 그라데이션
+  rainy: {
+    gradient: ['#4ECDC4', '#44A08D', '#093637'],
+    primary: '#00BCD4',
+    secondary: '#4ECDC4',
+    cardBg: 'rgba(255, 255, 255, 0.2)',
+    cardBgSolid: 'rgba(100, 200, 220, 0.3)',
+    text: '#FFFFFF',
+    textSecondary: 'rgba(255, 255, 255, 0.9)',
+    subText: '#E0F7FA',
+    chartLine: '#FFFFFF',
+    bottomMessage: 'rgba(100, 200, 220, 0.9)',
+  },
+};
+
+/**
+ * OpenWeather 날씨 상태를 테마로 매핑
+ */
+export const getWeatherTheme = (weatherCondition) => {
+  const condition = weatherCondition?.toLowerCase() || '';
+
+  // 비/눈/소나기
+  if (condition.includes('rain') || condition.includes('drizzle') ||
+      condition.includes('snow') || condition.includes('thunderstorm') ||
+      condition.includes('비') || condition.includes('눈') || condition.includes('소나기')) {
+    return WEATHER_THEMES.rainy;
+  }
+
+  // 흐림/구름
+  if (condition.includes('cloud') || condition.includes('overcast') ||
+      condition.includes('mist') || condition.includes('fog') ||
+      condition.includes('흐림') || condition.includes('구름') || condition.includes('안개')) {
+    return WEATHER_THEMES.cloudy;
+  }
+
+  // 맑음 (기본값)
+  return WEATHER_THEMES.sunny;
+};
+
+/**
+ * 날씨 상태에 따른 테마 이름 반환
+ */
+export const getWeatherThemeName = (weatherCondition) => {
+  const condition = weatherCondition?.toLowerCase() || '';
+
+  if (condition.includes('rain') || condition.includes('drizzle') ||
+      condition.includes('snow') || condition.includes('thunderstorm') ||
+      condition.includes('비') || condition.includes('눈') || condition.includes('소나기')) {
+    return 'rainy';
+  }
+
+  if (condition.includes('cloud') || condition.includes('overcast') ||
+      condition.includes('mist') || condition.includes('fog') ||
+      condition.includes('흐림') || condition.includes('구름') || condition.includes('안개')) {
+    return 'cloudy';
+  }
+
+  return 'sunny';
+};

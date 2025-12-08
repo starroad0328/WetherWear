@@ -4,20 +4,23 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
   Alert,
+  StatusBar,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { MapPin, Wind, Droplets, Eye, Shirt } from 'lucide-react-native';
 import { getCurrentWeather } from '../services/weatherAPI';
 import { getOutfitRecommendation } from '../services/recommendationEngine';
 import { useUser } from '../context/UserContext';
 import { useWardrobe } from '../context/WardrobeContext';
 import { getCurrentLocation, getAddressFromCoordinates } from '../utils/locationService';
-import { UI_COLORS } from '../constants/colors';
+import HourlyForecast from '../components/HourlyForecast';
+import RainfallChart from '../components/RainfallChart';
 
 /**
- * HomeScreen - 메인 화면
- * 날씨 정보와 추천 코디를 표시합니다
+ * HomeScreen - 메인 날씨 화면
+ * 피그마 WeatherApp 컴포넌트 기반
  */
 const HomeScreen = ({ navigation }) => {
   const { userProfile } = useUser();
@@ -27,44 +30,28 @@ const HomeScreen = ({ navigation }) => {
   const [weatherData, setWeatherData] = useState(null);
   const [recommendation, setRecommendation] = useState(null);
   const [locationName, setLocationName] = useState('');
+  const [condition, setCondition] = useState('sunny');
 
-  // 초기 데이터 로드
   useEffect(() => {
     loadWeatherAndRecommendation();
   }, []);
 
-  /**
-   * 날씨 정보와 추천 코디 로드
-   */
   const loadWeatherAndRecommendation = async () => {
     try {
       setLoading(true);
 
-      // 1. 현재 위치 가져오기
       const location = await getCurrentLocation();
-      console.log('위치 좌표:', location);
-
-      // 2. 날씨 정보 가져오기
-      const weather = await getCurrentWeather(
-        location.latitude,
-        location.longitude
-      );
+      const weather = await getCurrentWeather(location.latitude, location.longitude);
       setWeatherData(weather);
-      console.log('날씨 데이터:', weather);
 
-      // 3. 역지오코딩으로 정확한 주소 가져오기
-      const address = await getAddressFromCoordinates(
-        location.latitude,
-        location.longitude
-      );
-      console.log('역지오코딩 결과:', address);
+      // 날씨 상태 결정
+      const weatherCondition = getCondition(weather.weather);
+      setCondition(weatherCondition);
 
-      // 4. 주소가 "알 수 없음"이면 OpenWeather의 도시 이름 사용
+      const address = await getAddressFromCoordinates(location.latitude, location.longitude);
       const finalLocation = address !== '알 수 없음' ? address : weather.location;
       setLocationName(finalLocation);
-      console.log('최종 위치 표시:', finalLocation);
 
-      // 5. 추천 코디 생성
       const outfit = getOutfitRecommendation(weather, userProfile, wardrobe);
       setRecommendation(outfit);
 
@@ -76,360 +63,532 @@ const HomeScreen = ({ navigation }) => {
     }
   };
 
-  /**
-   * 추천 새로고침
-   */
-  const handleRefresh = () => {
-    loadWeatherAndRecommendation();
+  // 날씨 상태 결정
+  const getCondition = (weather) => {
+    const w = weather?.toLowerCase() || '';
+    if (w.includes('rain') || w.includes('drizzle') || w.includes('비') || w.includes('소나기')) {
+      return 'rainy';
+    }
+    if (w.includes('snow') || w.includes('눈')) {
+      return 'snowy';
+    }
+    if (w.includes('cloud') || w.includes('overcast') || w.includes('흐림') || w.includes('구름')) {
+      return 'cloudy';
+    }
+    return 'sunny';
   };
 
-  // 로딩 화면
+  // 그라데이션 색상
+  const getGradientColors = () => {
+    switch (condition) {
+      case 'sunny':
+        return ['#FBBF24', '#FB923C', '#F9A8D4'];
+      case 'cloudy':
+        return ['#4B5563', '#9CA3AF', '#CBD5E1'];
+      case 'rainy':
+        return ['#2563EB', '#06B6D4', '#14B8A6'];
+      case 'snowy':
+        return ['#BFDBFE', '#CFFAFE', '#FFFFFF'];
+      default:
+        return ['#38BDF8', '#60A5FA'];
+    }
+  };
+
+  // 날씨 설명
+  const getWeatherDescription = () => {
+    switch (condition) {
+      case 'sunny': return '맑음';
+      case 'cloudy': return '흐림';
+      case 'rainy': return '흐리고 비';
+      case 'snowy': return '눈';
+      default: return '맑음';
+    }
+  };
+
+  // 예보 메시지
+  const getForecastMessage = () => {
+    switch (condition) {
+      case 'sunny': return '하루 종일 맑은 날씨가 이어져요';
+      case 'cloudy': return '오늘 하루 흐린 날씨가 계속돼요';
+      case 'rainy': return '14시에는 비가 그치고 구름이 많은 날씨가 예상돼요';
+      default: return '쾌적한 날씨가 예상돼요';
+    }
+  };
+
+  // 시간별 예보 데이터
+  const getHourlyData = () => {
+    const baseTemp = weatherData?.temp || 20;
+    switch (condition) {
+      case 'sunny':
+        return [
+          { time: '11시', condition: 'sunny', temperature: baseTemp, precipitation: 0 },
+          { time: '12시', condition: 'sunny', temperature: baseTemp + 2, precipitation: 0 },
+          { time: '1시', condition: 'sunny', temperature: baseTemp + 3, precipitation: 0 },
+          { time: '2시', condition: 'sunny', temperature: baseTemp + 4, precipitation: 0 },
+          { time: '3시', condition: 'sunny', temperature: baseTemp + 3, precipitation: 0 },
+          { time: '4시', condition: 'cloudy', temperature: baseTemp + 2, precipitation: 10 },
+          { time: '5시', condition: 'cloudy', temperature: baseTemp, precipitation: 10 },
+        ];
+      case 'cloudy':
+        return [
+          { time: '11시', condition: 'cloudy', temperature: baseTemp, precipitation: 20 },
+          { time: '12시', condition: 'cloudy', temperature: baseTemp + 1, precipitation: 20 },
+          { time: '1시', condition: 'cloudy', temperature: baseTemp + 2, precipitation: 30 },
+          { time: '2시', condition: 'cloudy', temperature: baseTemp + 2, precipitation: 30 },
+          { time: '3시', condition: 'cloudy', temperature: baseTemp + 1, precipitation: 20 },
+          { time: '4시', condition: 'cloudy', temperature: baseTemp, precipitation: 20 },
+          { time: '5시', condition: 'cloudy', temperature: baseTemp - 1, precipitation: 10 },
+        ];
+      case 'rainy':
+        return [
+          { time: '11시', condition: 'rainy', temperature: baseTemp, precipitation: 80 },
+          { time: '12시', condition: 'rainy', temperature: baseTemp, precipitation: 80 },
+          { time: '1시', condition: 'rainy', temperature: baseTemp + 1, precipitation: 80 },
+          { time: '2시', condition: 'cloudy', temperature: baseTemp + 2, precipitation: 40 },
+          { time: '3시', condition: 'cloudy', temperature: baseTemp + 2, precipitation: 40 },
+          { time: '4시', condition: 'sunny', temperature: baseTemp + 1, precipitation: 0 },
+          { time: '5시', condition: 'sunny', temperature: baseTemp, precipitation: 0 },
+        ];
+      default:
+        return [
+          { time: '11시', condition: 'sunny', temperature: baseTemp, precipitation: 0 },
+          { time: '12시', condition: 'sunny', temperature: baseTemp + 2, precipitation: 0 },
+          { time: '1시', condition: 'sunny', temperature: baseTemp + 3, precipitation: 0 },
+          { time: '2시', condition: 'sunny', temperature: baseTemp + 4, precipitation: 0 },
+          { time: '3시', condition: 'sunny', temperature: baseTemp + 3, precipitation: 0 },
+          { time: '4시', condition: 'sunny', temperature: baseTemp + 1, precipitation: 0 },
+          { time: '5시', condition: 'sunny', temperature: baseTemp - 1, precipitation: 0 },
+        ];
+    }
+  };
+
+  // 강수량 데이터
+  const getRainfallData = () => {
+    switch (condition) {
+      case 'sunny':
+        return [
+          { time: '11시', amount: 0 },
+          { time: '12시', amount: 0 },
+          { time: '1시', amount: 0 },
+          { time: '2시', amount: 0 },
+          { time: '3시', amount: 0 },
+          { time: '4시', amount: 0 },
+          { time: '5시', amount: 0 },
+        ];
+      case 'cloudy':
+        return [
+          { time: '11시', amount: 0 },
+          { time: '12시', amount: 0.2 },
+          { time: '1시', amount: 0.1 },
+          { time: '2시', amount: 0 },
+          { time: '3시', amount: 0 },
+          { time: '4시', amount: 0 },
+          { time: '5시', amount: 0 },
+        ];
+      case 'rainy':
+        return [
+          { time: '11시', amount: 0 },
+          { time: '12시', amount: 4.9 },
+          { time: '1시', amount: 2.5 },
+          { time: '2시', amount: 0.6 },
+          { time: '3시', amount: 0 },
+          { time: '4시', amount: 0 },
+          { time: '5시', amount: 0 },
+        ];
+      default:
+        return [
+          { time: '11시', amount: 0 },
+          { time: '12시', amount: 0 },
+          { time: '1시', amount: 0 },
+          { time: '2시', amount: 0 },
+          { time: '3시', amount: 0 },
+          { time: '4시', amount: 0 },
+          { time: '5시', amount: 0 },
+        ];
+    }
+  };
+
+  // 옷차림 추천 (온도 기반)
+  const getOutfitData = () => {
+    const temp = weatherData?.temp || 20;
+    let items = [];
+    let tip = '';
+
+    if (temp >= 28) {
+      items = [
+        { icon: '👕', name: '반팔 티셔츠' },
+        { icon: '🩳', name: '반바지' },
+        { icon: '🕶️', name: '선글라스' },
+        { icon: '🧴', name: '자외선 차단제' },
+      ];
+      tip = '매우 더운 날씨입니다. 가벼운 옷차림을 추천합니다.';
+    } else if (temp >= 23) {
+      items = [
+        { icon: '👕', name: '반팔 티셔츠' },
+        { icon: '👖', name: '긴바지' },
+        { icon: '👟', name: '운동화' },
+      ];
+      tip = '야외 활동하기 좋은 날씨입니다.';
+    } else if (temp >= 20) {
+      items = [
+        { icon: '👕', name: '긴팔 티셔츠' },
+        { icon: '👖', name: '청바지' },
+        { icon: '🧥', name: '가벼운 겉옷' },
+      ];
+      tip = '아침저녁으로 쌀쌀할 수 있습니다.';
+    } else if (temp >= 17) {
+      items = [
+        { icon: '👔', name: '니트/맨투맨' },
+        { icon: '👖', name: '청바지' },
+        { icon: '🧥', name: '가디건' },
+      ];
+      tip = '환절기 날씨입니다. 겉옷을 챙기세요.';
+    } else if (temp >= 12) {
+      items = [
+        { icon: '👔', name: '니트/후드' },
+        { icon: '👖', name: '긴바지' },
+        { icon: '🧥', name: '자켓' },
+      ];
+      tip = '쌀쌀한 날씨입니다. 따뜻하게 입으세요.';
+    } else if (temp >= 5) {
+      items = [
+        { icon: '🧥', name: '코트' },
+        { icon: '👖', name: '기모 바지' },
+        { icon: '🧣', name: '목도리' },
+        { icon: '🧤', name: '장갑' },
+      ];
+      tip = '추운 날씨입니다. 두툼한 외투를 입으세요.';
+    } else {
+      items = [
+        { icon: '🧥', name: '패딩/두꺼운 코트' },
+        { icon: '👖', name: '기모 바지' },
+        { icon: '🧣', name: '목도리' },
+        { icon: '🧤', name: '장갑' },
+      ];
+      tip = '매우 추운 날씨입니다. 완전 방한을 하세요.';
+    }
+
+    // 비/눈일 때 우산 추가
+    if (condition === 'rainy' || condition === 'snowy') {
+      const hasUmbrella = items.some(item => item.name === '우산');
+      if (!hasUmbrella) {
+        items.push({ icon: '☂️', name: '우산' });
+      }
+    }
+
+    return { items, tip };
+  };
+
+  const theme = {
+    text: condition === 'cloudy' ? '#1F2937' : '#FFFFFF',
+    textSecondary: condition === 'cloudy' ? 'rgba(31, 41, 55, 0.8)' : 'rgba(255, 255, 255, 0.8)',
+    cardBg: 'rgba(255, 255, 255, 0.2)',
+    primary: condition === 'rainy' ? 'rgba(34, 211, 238, 0.6)' : 'rgba(255, 255, 255, 0.4)',
+  };
+
   if (loading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={UI_COLORS.primary} />
+      <LinearGradient colors={getGradientColors()} style={styles.loadingContainer}>
+        <StatusBar barStyle="light-content" />
+        <ActivityIndicator size="large" color="#FFFFFF" />
         <Text style={styles.loadingText}>날씨 정보를 불러오는 중...</Text>
-      </View>
+      </LinearGradient>
     );
   }
 
+  const outfitData = getOutfitData();
+  const temp = weatherData?.temp || 0;
+  const highTemp = temp + 3;
+  const lowTemp = temp - 2;
+
   return (
-    <ScrollView style={styles.container}>
-      {/* 상단: 날씨 정보 */}
-      <View style={styles.weatherSection}>
-        <Text style={styles.locationText}>📍 {locationName}</Text>
-        <Text style={styles.tempText}>{weatherData?.temp}°C</Text>
-        <Text style={styles.feelsLikeText}>
-          체감 {weatherData?.feels_like}°C
-        </Text>
-        <Text style={styles.weatherDescription}>
-          {weatherData?.description}
-        </Text>
-      </View>
+    <LinearGradient colors={getGradientColors()} style={styles.container}>
+      <StatusBar barStyle={condition === 'cloudy' ? 'dark-content' : 'light-content'} />
 
-      {/* 중간: 추천 코디 */}
-      <View style={styles.recommendationSection}>
-        <Text style={styles.sectionTitle}>
-          {recommendation?.emoji || '👕'} 오늘의 추천
-        </Text>
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* 상단 상태바 */}
+        <View style={styles.statusBar}>
+          <Text style={[styles.statusTime, { color: theme.text }]}>10:52</Text>
+          <Text style={[styles.statusBattery, { color: theme.text }]}>70%</Text>
+        </View>
 
-        {recommendation && (
-          <>
-            {/* 추천 메시지 */}
-            <View style={styles.messageContainer}>
-              <Text style={styles.messageMain}>
-                {recommendation.message?.main || '오늘 뭐 입을까요?'}
+        {/* 헤더 - 위치 */}
+        <View style={styles.header}>
+          <MapPin color={theme.text} size={16} />
+          <Text style={[styles.locationText, { color: theme.text }]}>
+            서울, {locationName}
+          </Text>
+        </View>
+
+        {/* 메인 날씨 정보 */}
+        <View style={styles.mainWeather}>
+          {/* 왼쪽: 온도 */}
+          <View style={styles.tempSection}>
+            <View style={styles.tempRow}>
+              <Text style={[styles.tempText, { color: theme.text }]}>{temp}</Text>
+              <Text style={[styles.tempDegree, { color: theme.text }]}>°</Text>
+            </View>
+            <Text style={[styles.weatherDesc, { color: theme.text }]}>
+              {getWeatherDescription()}
+            </Text>
+            <View style={styles.tempDetails}>
+              <Text style={[styles.tempRange, { color: theme.textSecondary }]}>
+                {lowTemp}° / {highTemp}°
               </Text>
-              <Text style={styles.messageDetail}>
-                {recommendation.message?.detail || ''}
-              </Text>
-              <Text style={styles.adjustedTempText}>
-                조정된 체감온도: {recommendation.adjustedTemp}°C
+              <Text style={[styles.feelsLike, { color: theme.textSecondary }]}>
+                체감 {weatherData?.feels_like}°
               </Text>
             </View>
+          </View>
 
-            {/* 추천 옷 목록 */}
-            <View style={styles.outfitContainer}>
-              {/* 아우터 */}
-              {recommendation.outfit?.outer ? (
-                <View style={styles.clothingItem}>
-                  <Text style={styles.clothingType}>🧥 아우터</Text>
-                  <Text style={styles.clothingDetail}>
-                    {recommendation.outfit.outer.type} ({recommendation.outfit.outer.color})
-                  </Text>
-                </View>
-              ) : recommendation.baseOutfit?.outer?.length > 0 ? (
-                <View style={styles.clothingItem}>
-                  <Text style={styles.clothingType}>🧥 아우터</Text>
-                  <Text style={styles.clothingMissing}>
-                    {recommendation.baseOutfit.outer[0]} 필요
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* 상의 */}
-              {recommendation.outfit?.top ? (
-                <View style={styles.clothingItem}>
-                  <Text style={styles.clothingType}>👕 상의</Text>
-                  <Text style={styles.clothingDetail}>
-                    {recommendation.outfit.top.type} ({recommendation.outfit.top.color})
-                  </Text>
-                </View>
-              ) : recommendation.baseOutfit?.top?.length > 0 ? (
-                <View style={styles.clothingItem}>
-                  <Text style={styles.clothingType}>👕 상의</Text>
-                  <Text style={styles.clothingMissing}>
-                    {recommendation.baseOutfit.top[0]} 필요
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* 하의 */}
-              {recommendation.outfit?.bottom ? (
-                <View style={styles.clothingItem}>
-                  <Text style={styles.clothingType}>👖 하의</Text>
-                  <Text style={styles.clothingDetail}>
-                    {recommendation.outfit.bottom.type} ({recommendation.outfit.bottom.color})
-                  </Text>
-                </View>
-              ) : recommendation.baseOutfit?.bottom?.length > 0 ? (
-                <View style={styles.clothingItem}>
-                  <Text style={styles.clothingType}>👖 하의</Text>
-                  <Text style={styles.clothingMissing}>
-                    {recommendation.baseOutfit.bottom[0]} 필요
-                  </Text>
-                </View>
-              ) : null}
-
-              {/* 악세서리 */}
-              {recommendation.baseOutfit?.accessories?.length > 0 && (
-                <View style={styles.clothingItem}>
-                  <Text style={styles.clothingType}>✨ 악세서리</Text>
-                  <Text style={styles.clothingDetail}>
-                    {recommendation.baseOutfit.accessories.join(', ')}
-                  </Text>
-                </View>
-              )}
+          {/* 오른쪽: 옷차림 추천 */}
+          <View style={[styles.outfitCard, { backgroundColor: theme.cardBg }]}>
+            <View style={styles.outfitHeader}>
+              <Shirt color={theme.text} size={16} />
+              <Text style={[styles.outfitTitle, { color: theme.text }]}>추천 옷차림</Text>
             </View>
+            <View style={styles.outfitGrid}>
+              {outfitData.items.slice(0, 4).map((item, index) => (
+                <View key={index} style={[styles.outfitItem, { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
+                  <Text style={styles.outfitIcon}>{item.icon}</Text>
+                  <Text style={[styles.outfitName, { color: theme.text }]}>{item.name}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        </View>
 
-            {/* 팁 */}
-            {recommendation.message?.tips?.length > 0 && (
-              <View style={styles.tipsContainer}>
-                <Text style={styles.tipsTitle}>💡 팁</Text>
-                {recommendation.message.tips.map((tip, index) => (
-                  <Text key={index} style={styles.tipText}>
-                    • {tip}
-                  </Text>
-                ))}
-              </View>
-            )}
+        {/* 시간대별 예보 */}
+        <View style={[styles.forecastCard, { backgroundColor: theme.cardBg }]}>
+          <Text style={[styles.forecastMessage, { color: theme.text }]}>
+            {getForecastMessage()}
+          </Text>
+          <HourlyForecast data={getHourlyData()} theme={theme} />
+        </View>
 
-            {/* 없는 옷 안내 */}
-            {recommendation.outfit?.missing?.length > 0 && (
-              <TouchableOpacity
-                style={styles.missingItemsContainer}
-                onPress={() => navigation.navigate('AddItem')}
-              >
-                <Text style={styles.missingItemsText}>
-                  옷장에 없는 옷이 있어요
-                </Text>
-                <Text style={styles.missingItemsSubText}>
-                  탭해서 옷을 추가하세요
-                </Text>
-              </TouchableOpacity>
-            )}
-          </>
+        {/* 강수량 차트 (비/흐림일 때만) */}
+        {(condition === 'rainy' || condition === 'cloudy') && (
+          <View style={styles.rainfallSection}>
+            <RainfallChart data={getRainfallData()} theme={theme} />
+          </View>
         )}
-      </View>
 
-      {/* 하단: 버튼 */}
-      <View style={styles.buttonSection}>
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() => navigation.navigate('Wardrobe')}
-        >
-          <Text style={styles.buttonText}>내 옷장 보기</Text>
-        </TouchableOpacity>
+        {/* 추가 정보 */}
+        <View style={[styles.detailsCard, { backgroundColor: theme.cardBg }]}>
+          <View style={styles.detailItem}>
+            <Wind color={theme.textSecondary} size={20} />
+            <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>풍속</Text>
+            <Text style={[styles.detailValue, { color: theme.text }]}>
+              {weatherData?.wind} m/s
+            </Text>
+          </View>
+          <View style={styles.detailItem}>
+            <Droplets color={theme.textSecondary} size={20} />
+            <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>습도</Text>
+            <Text style={[styles.detailValue, { color: theme.text }]}>
+              {weatherData?.humidity}%
+            </Text>
+          </View>
+          <View style={styles.detailItem}>
+            <Eye color={theme.textSecondary} size={20} />
+            <Text style={[styles.detailLabel, { color: theme.textSecondary }]}>가시거리</Text>
+            <Text style={[styles.detailValue, { color: theme.text }]}>10 km</Text>
+          </View>
+        </View>
 
-        <TouchableOpacity
-          style={styles.button}
-          onPress={() => navigation.navigate('AddItem')}
-        >
-          <Text style={styles.buttonText}>옷 추가하기</Text>
-        </TouchableOpacity>
+        {/* 옷차림 팁 */}
+        <View style={[styles.tipCard, { backgroundColor: 'rgba(255,255,255,0.3)' }]}>
+          <Text style={[styles.tipText, { color: theme.text }]}>{outfitData.tip}</Text>
+        </View>
 
-        <TouchableOpacity
-          style={[styles.button, styles.refreshButton]}
-          onPress={handleRefresh}
-        >
-          <Text style={styles.buttonText}>🔄 추천 새로고침</Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+        {/* 하단 여백 */}
+        <View style={styles.bottomSpacer} />
+      </ScrollView>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: UI_COLORS.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 20,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: UI_COLORS.background,
   },
   loadingText: {
     marginTop: 16,
     fontSize: 16,
-    color: UI_COLORS.textLight,
+    color: '#FFFFFF',
   },
 
-  // 날씨 섹션
-  weatherSection: {
-    backgroundColor: UI_COLORS.primary,
-    padding: 32,
+  // 상태바
+  statusBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  statusTime: {
+    fontSize: 12,
+    opacity: 0.8,
+  },
+  statusBattery: {
+    fontSize: 12,
+    opacity: 0.8,
+  },
+
+  // 헤더
+  header: {
+    flexDirection: 'row',
     alignItems: 'center',
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
+    gap: 6,
+    paddingHorizontal: 24,
+    paddingTop: 8,
+    paddingBottom: 8,
   },
   locationText: {
-    fontSize: 18,
-    color: '#FFFFFF',
-    marginBottom: 8,
+    fontSize: 14,
+  },
+
+  // 메인 날씨
+  mainWeather: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingHorizontal: 24,
+    paddingBottom: 16,
+    gap: 16,
+  },
+  tempSection: {
+    flex: 1,
+  },
+  tempRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
   },
   tempText: {
     fontSize: 64,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
+    fontWeight: '300',
   },
-  feelsLikeText: {
-    fontSize: 16,
-    color: '#FFFFFF',
-    opacity: 0.9,
-    marginTop: 4,
-  },
-  weatherDescription: {
-    fontSize: 18,
-    color: '#FFFFFF',
+  tempDegree: {
+    fontSize: 32,
     marginTop: 8,
   },
-
-  // 추천 섹션
-  recommendationSection: {
-    padding: 20,
-  },
-  sectionTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: UI_COLORS.text,
-    marginBottom: 16,
-  },
-  outfitContainer: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 20,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
-  },
-  clothingItem: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: UI_COLORS.border,
-  },
-  clothingType: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: UI_COLORS.text,
-  },
-  clothingDetail: {
-    fontSize: 16,
-    color: UI_COLORS.textLight,
-  },
-  clothingMissing: {
-    fontSize: 16,
-    color: '#FF6B6B',
-    fontStyle: 'italic',
-  },
-
-  // 메시지 컨테이너
-  messageContainer: {
-    backgroundColor: '#E3F2FD',
-    padding: 16,
-    borderRadius: 12,
-    marginBottom: 16,
-  },
-  messageMain: {
+  weatherDesc: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#1976D2',
-    marginBottom: 4,
+    marginTop: -4,
   },
-  messageDetail: {
-    fontSize: 14,
-    color: '#555',
-    marginBottom: 8,
+  tempDetails: {
+    marginTop: 8,
+    gap: 2,
   },
-  adjustedTempText: {
+  tempRange: {
     fontSize: 12,
-    color: '#999',
-    marginTop: 4,
+  },
+  feelsLike: {
+    fontSize: 12,
   },
 
-  // 팁 컨테이너
-  tipsContainer: {
-    backgroundColor: '#FFF9E6',
-    padding: 16,
-    borderRadius: 12,
-    marginTop: 16,
+  // 옷차림 카드
+  outfitCard: {
+    flex: 1,
+    borderRadius: 24,
+    padding: 12,
   },
-  tipsTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#F57C00',
+  outfitHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginBottom: 8,
+  },
+  outfitTitle: {
+    fontSize: 14,
+  },
+  outfitGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  outfitItem: {
+    width: '46%',
+    borderRadius: 12,
+    padding: 8,
+    alignItems: 'center',
+  },
+  outfitIcon: {
+    fontSize: 24,
+    marginBottom: 2,
+  },
+  outfitName: {
+    fontSize: 10,
+    textAlign: 'center',
+  },
+
+  // 시간대별 예보
+  forecastCard: {
+    marginHorizontal: 24,
+    marginBottom: 16,
+    borderRadius: 24,
+    padding: 16,
+  },
+  forecastMessage: {
+    fontSize: 14,
+    marginBottom: 12,
+  },
+
+  // 강수량
+  rainfallSection: {
+    marginHorizontal: 24,
+    marginBottom: 16,
+  },
+
+  // 상세 정보
+  detailsCard: {
+    flexDirection: 'row',
+    marginHorizontal: 24,
+    marginBottom: 16,
+    borderRadius: 24,
+    padding: 16,
+    justifyContent: 'space-around',
+  },
+  detailItem: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  detailLabel: {
+    fontSize: 12,
+  },
+  detailValue: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+
+  // 팁 카드
+  tipCard: {
+    marginHorizontal: 24,
+    borderRadius: 24,
+    padding: 16,
   },
   tipText: {
     fontSize: 14,
-    color: '#666',
-    marginBottom: 4,
-  },
-
-  // 옷 부족 안내
-  missingItemsContainer: {
-    backgroundColor: '#FFF3CD',
-    padding: 20,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  missingItemsText: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#856404',
-    marginBottom: 8,
-  },
-  missingItemsSubText: {
-    fontSize: 14,
-    color: '#856404',
     textAlign: 'center',
-    marginBottom: 16,
-  },
-  addItemButton: {
-    backgroundColor: UI_COLORS.warning,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  addItemButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#FFFFFF',
   },
 
-  // 버튼 섹션
-  buttonSection: {
-    padding: 20,
-    gap: 12,
-  },
-  button: {
-    backgroundColor: UI_COLORS.primary,
-    padding: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-  },
-  refreshButton: {
-    backgroundColor: UI_COLORS.secondary,
-  },
-  buttonText: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#FFFFFF',
+  bottomSpacer: {
+    height: 20,
   },
 });
 

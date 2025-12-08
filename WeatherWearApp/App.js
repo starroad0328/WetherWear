@@ -4,6 +4,7 @@ import { createStackNavigator } from '@react-navigation/stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, View } from 'react-native';
+import { Home, Shirt, User } from 'lucide-react-native';
 
 // Context Providers
 import { AuthProvider, useAuth } from './src/context/AuthContext';
@@ -26,29 +27,37 @@ const Tab = createBottomTabNavigator();
 
 /**
  * 하단 탭 네비게이션 (로그인 후)
+ * 피그마 디자인 적용
  */
 function MainTabs() {
   return (
     <Tab.Navigator
       screenOptions={{
-        tabBarActiveTintColor: '#4A90E2',
-        tabBarInactiveTintColor: '#999',
-        headerStyle: {
-          backgroundColor: '#4A90E2',
+        tabBarActiveTintColor: '#9333EA', // purple-600
+        tabBarInactiveTintColor: '#9CA3AF', // gray-400
+        tabBarStyle: {
+          backgroundColor: '#FFFFFF',
+          borderTopColor: '#E5E7EB',
+          borderTopWidth: 1,
+          paddingTop: 8,
+          paddingBottom: 8,
+          height: 60,
         },
-        headerTintColor: '#fff',
-        headerTitleStyle: {
-          fontWeight: 'bold',
+        tabBarLabelStyle: {
+          fontSize: 12,
+          marginTop: 4,
         },
+        headerShown: false, // 홈 화면에서 헤더 숨김 (그라데이션 배경 사용)
       }}
     >
       <Tab.Screen
         name="HomeTab"
         component={HomeScreen}
         options={{
-          title: 'WeatherWear',
-          tabBarLabel: '홈',
-          tabBarIcon: () => null,
+          tabBarLabel: '날씨',
+          tabBarIcon: ({ color, size }) => (
+            <Home color={color} size={size} />
+          ),
         }}
       />
       <Tab.Screen
@@ -57,7 +66,12 @@ function MainTabs() {
         options={{
           title: '내 옷장',
           tabBarLabel: '옷장',
-          tabBarIcon: () => null,
+          headerShown: true,
+          headerStyle: { backgroundColor: '#4A90E2' },
+          headerTintColor: '#fff',
+          tabBarIcon: ({ color, size }) => (
+            <Shirt color={color} size={size} />
+          ),
         }}
       />
       <Tab.Screen
@@ -66,7 +80,12 @@ function MainTabs() {
         options={{
           title: '프로필',
           tabBarLabel: '프로필',
-          tabBarIcon: () => null,
+          headerShown: true,
+          headerStyle: { backgroundColor: '#4A90E2' },
+          headerTintColor: '#fff',
+          tabBarIcon: ({ color, size }) => (
+            <User color={color} size={size} />
+          ),
         }}
       />
     </Tab.Navigator>

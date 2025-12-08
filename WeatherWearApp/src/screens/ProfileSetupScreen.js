@@ -1,19 +1,56 @@
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ScrollView } from 'react-native';
-import { UI_COLORS } from '../constants/colors';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Alert,
+  ScrollView,
+  Image,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import {
+  MapPin,
+  Bell,
+  Moon,
+  Globe,
+  ChevronRight,
+  LogOut,
+  Settings,
+  Heart,
+  Thermometer,
+} from 'lucide-react-native';
 import { useUser } from '../context/UserContext';
 import { useAuth } from '../context/AuthContext';
 
 /**
- * ProfileSetupScreen - 프로필 설정 화면
+ * ProfileSetupScreen - 프로필 화면
+ * 피그마 디자인 기반
  */
 const ProfileSetupScreen = ({ navigation }) => {
-  const { profile, updateProfile } = useUser();
+  const { profile } = useUser();
   const { user, logout } = useAuth();
 
-  /**
-   * 로그아웃 처리
-   */
+  const userStats = [
+    { label: '저장한 위치', value: '3개', icon: MapPin },
+    { label: '선호 온도', value: '20-25°', icon: Thermometer },
+    { label: '좋아요', value: '12개', icon: Heart },
+  ];
+
+  const settingsItems = [
+    { label: '알림 설정', icon: Bell, badge: 'ON' },
+    { label: '다크 모드', icon: Moon, badge: 'OFF' },
+    { label: '언어 설정', icon: Globe, value: '한국어' },
+    { label: '환경 설정', icon: Settings },
+  ];
+
+  const outfitPreferences = [
+    { temp: '28°C 이상', style: '여름 캐주얼', items: ['👕', '🩳', '🕶️'] },
+    { temp: '20-27°C', style: '봄/가을 데일리', items: ['👕', '👖', '🧥'] },
+    { temp: '12-19°C', style: '선선한 날씨', items: ['👔', '👖', '🧥'] },
+    { temp: '11°C 이하', style: '겨울 방한', items: ['🧥', '🧣', '🧤'] },
+  ];
+
   const handleLogout = () => {
     Alert.alert(
       '로그아웃',
@@ -34,229 +71,440 @@ const ProfileSetupScreen = ({ navigation }) => {
     );
   };
 
-  /**
-   * 프로필 수정 화면으로 이동
-   */
-  const handleEditProfile = () => {
-    navigation.navigate('EditProfile');
+  const handleSettingPress = (label) => {
+    if (label === '환경 설정') {
+      navigation.navigate('Settings');
+    } else if (label === '알림 설정') {
+      Alert.alert('알림 설정', '알림 설정 기능은 준비 중입니다.');
+    } else if (label === '다크 모드') {
+      Alert.alert('다크 모드', '다크 모드 기능은 준비 중입니다.');
+    } else if (label === '언어 설정') {
+      Alert.alert('언어 설정', '현재 한국어만 지원합니다.');
+    }
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.avatarContainer}>
-          <Text style={styles.avatarText}>
-            {user?.name?.charAt(0)?.toUpperCase() || '?'}
-          </Text>
+    <LinearGradient
+      colors={['#F3E8FF', '#EFF6FF', '#FCE7F3']}
+      style={styles.container}
+    >
+      <ScrollView
+        style={styles.scrollView}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* 헤더 */}
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>프로필</Text>
         </View>
-        <Text style={styles.name}>{user?.name || '사용자'}</Text>
-        <Text style={styles.email}>{user?.email || ''}</Text>
-      </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>메뉴</Text>
-
-        <View style={styles.menuGrid}>
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => navigation.navigate('Location')}
-          >
-            <View style={styles.menuIcon}>
-              <Text style={styles.menuIconText}>📍</Text>
+        {/* 프로필 정보 카드 */}
+        <View style={styles.profileCard}>
+          <View style={styles.profileTop}>
+            {/* 아바타 */}
+            <View style={styles.avatarContainer}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {user?.name?.charAt(0)?.toUpperCase() || '?'}
+                </Text>
+              </View>
             </View>
-            <Text style={styles.menuLabel}>장소</Text>
-          </TouchableOpacity>
 
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => navigation.navigate('WardrobeTab')}
-          >
-            <View style={styles.menuIcon}>
-              <Text style={styles.menuIconText}>👔</Text>
+            {/* 이름, 이메일, 위치 */}
+            <View style={styles.profileInfo}>
+              <Text style={styles.userName}>{user?.name || '김날씨'}</Text>
+              <Text style={styles.userEmail}>
+                {user?.email || 'weatherlover@example.com'}
+              </Text>
+              <View style={styles.locationRow}>
+                <MapPin color="#6B7280" size={12} />
+                <Text style={styles.locationText}>서울특별시</Text>
+              </View>
             </View>
-            <Text style={styles.menuLabel}>옷장</Text>
+          </View>
+
+          {/* 통계 */}
+          <View style={styles.statsRow}>
+            {userStats.map((stat, index) => (
+              <View key={index} style={styles.statItem}>
+                <stat.icon color="#9333EA" size={16} />
+                <Text style={styles.statLabel}>{stat.label}</Text>
+                <Text style={styles.statValue}>{stat.value}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* 옷 스타일 선호도 */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>내 옷차림 스타일</Text>
+          <View style={styles.preferencesCard}>
+            {outfitPreferences.map((pref, index) => (
+              <View key={index} style={styles.preferenceItem}>
+                <View style={styles.preferenceLeft}>
+                  <Text style={styles.preferenceTemp}>{pref.temp}</Text>
+                  <Text style={styles.preferenceStyle}>{pref.style}</Text>
+                </View>
+                <View style={styles.preferenceIcons}>
+                  {pref.items.map((item, i) => (
+                    <Text key={i} style={styles.preferenceIcon}>{item}</Text>
+                  ))}
+                </View>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        {/* 설정 메뉴 */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>설정</Text>
+          <View style={styles.settingsCard}>
+            {settingsItems.map((item, index) => (
+              <TouchableOpacity
+                key={index}
+                style={styles.settingItem}
+                onPress={() => handleSettingPress(item.label)}
+              >
+                <View style={styles.settingLeft}>
+                  <View style={styles.settingIconContainer}>
+                    <item.icon color="#9333EA" size={20} />
+                  </View>
+                  <Text style={styles.settingLabel}>{item.label}</Text>
+                </View>
+                <View style={styles.settingRight}>
+                  {item.badge && (
+                    <View style={[
+                      styles.badge,
+                      item.badge === 'ON' ? styles.badgeOn : styles.badgeOff
+                    ]}>
+                      <Text style={[
+                        styles.badgeText,
+                        item.badge === 'ON' ? styles.badgeTextOn : styles.badgeTextOff
+                      ]}>
+                        {item.badge}
+                      </Text>
+                    </View>
+                  )}
+                  {item.value && (
+                    <Text style={styles.settingValue}>{item.value}</Text>
+                  )}
+                  <ChevronRight color="#9CA3AF" size={20} />
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        {/* 로그아웃 버튼 */}
+        <View style={styles.section}>
+          <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
+            <LogOut color="#DC2626" size={20} />
+            <Text style={styles.logoutText}>로그아웃</Text>
           </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.menuItem}
-            onPress={() => navigation.navigate('Settings')}
-          >
-            <View style={styles.menuIcon}>
-              <Text style={styles.menuIconText}>⚙️</Text>
-            </View>
-            <Text style={styles.menuLabel}>설정</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>프로필 정보</Text>
-
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>성별</Text>
-          <Text style={styles.infoValue}>
-            {profile?.gender === 'male' ? '남성' : profile?.gender === 'female' ? '여성' : '미설정'}
-          </Text>
         </View>
 
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>연령대</Text>
-          <Text style={styles.infoValue}>{profile?.age || '미설정'}</Text>
+        {/* 하단 네비게이션 영역 */}
+        <View style={styles.bottomNavPlaceholder}>
+          <View style={styles.navItem}>
+            <View style={[styles.navIcon, styles.navIconInactive]} />
+            <Text style={styles.navLabelInactive}>날씨</Text>
+          </View>
+          <View style={styles.navItem}>
+            <View style={[styles.navIcon, styles.navIconActive]} />
+            <Text style={styles.navLabelActive}>프로필</Text>
+          </View>
         </View>
 
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>체감 민감도</Text>
-          <Text style={styles.infoValue}>
-            {profile?.sensitivity === 'very_cold' ? '🥶 추위를 많이 탐' :
-             profile?.sensitivity === 'cold' ? '❄️ 살짝 추위 탐' :
-             profile?.sensitivity === 'hot' ? '🔥 더위를 살짝 탐' :
-             profile?.sensitivity === 'very_hot' ? '🥵 더위를 많이 탐' :
-             '😊 보통'}
-          </Text>
-        </View>
-
-        <TouchableOpacity style={styles.editButton} onPress={handleEditProfile}>
-          <Text style={styles.editButtonText}>프로필 수정</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.section}>
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Text style={styles.logoutButtonText}>로그아웃</Text>
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.footer}>
-        <Text style={styles.version}>WeatherWear v1.0.0</Text>
-      </View>
-    </ScrollView>
+        <View style={styles.bottomSpacer} />
+      </ScrollView>
+    </LinearGradient>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f5f5f5',
   },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 20,
+  },
+
+  // 헤더
   header: {
-    backgroundColor: '#fff',
+    paddingHorizontal: 24,
+    paddingTop: 16,
+    paddingBottom: 24,
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1F2937',
+  },
+
+  // 프로필 카드
+  profileCard: {
+    marginHorizontal: 24,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    borderRadius: 24,
+    padding: 24,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+    marginBottom: 24,
+  },
+  profileTop: {
+    flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 40,
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    gap: 16,
+    marginBottom: 16,
   },
   avatarContainer: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#4A90E2',
+    borderWidth: 4,
+    borderColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+    overflow: 'hidden',
+  },
+  avatar: {
+    flex: 1,
+    backgroundColor: '#9333EA',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 15,
   },
   avatarText: {
-    fontSize: 36,
+    fontSize: 32,
     fontWeight: 'bold',
-    color: '#fff',
+    color: '#FFFFFF',
   },
-  name: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 5,
-  },
-  email: {
-    fontSize: 14,
-    color: '#666',
-  },
-  section: {
-    backgroundColor: '#fff',
-    marginTop: 15,
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    marginBottom: 15,
-  },
-  menuGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingVertical: 10,
-  },
-  menuItem: {
-    alignItems: 'center',
+  profileInfo: {
     flex: 1,
   },
-  menuIcon: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: '#f0f0f0',
+  userName: {
+    fontSize: 20,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 4,
+  },
+  userEmail: {
+    fontSize: 14,
+    color: '#6B7280',
+    marginBottom: 4,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  locationText: {
+    fontSize: 14,
+    color: '#4B5563',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: '#F3F4F6',
+  },
+  statItem: {
+    alignItems: 'center',
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#6B7280',
+    marginTop: 4,
+  },
+  statValue: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginTop: 2,
+  },
+
+  // 섹션
+  section: {
+    paddingHorizontal: 24,
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#1F2937',
+    marginBottom: 12,
+  },
+
+  // 옷 스타일 선호도
+  preferencesCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    borderRadius: 24,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+    gap: 12,
+  },
+  preferenceItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    borderRadius: 16,
+    backgroundColor: 'rgba(147, 51, 234, 0.05)',
+  },
+  preferenceLeft: {
+    flex: 1,
+  },
+  preferenceTemp: {
+    fontSize: 12,
+    color: '#9333EA',
+    marginBottom: 2,
+  },
+  preferenceStyle: {
+    fontSize: 14,
+    color: '#1F2937',
+  },
+  preferenceIcons: {
+    flexDirection: 'row',
+    gap: 4,
+  },
+  preferenceIcon: {
+    fontSize: 20,
+  },
+
+  // 설정 메뉴
+  settingsCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    borderRadius: 24,
+    padding: 8,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
+  },
+  settingItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 16,
+    borderRadius: 16,
+  },
+  settingLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  settingIconContainer: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(147, 51, 234, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
-    marginBottom: 8,
   },
-  menuIconText: {
-    fontSize: 28,
+  settingLabel: {
+    fontSize: 16,
+    color: '#1F2937',
   },
-  menuLabel: {
-    fontSize: 14,
-    color: '#666',
-    fontWeight: '500',
-  },
-  infoRow: {
+  settingRight: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f0f0f0',
+    gap: 8,
   },
-  infoLabel: {
-    fontSize: 16,
-    color: '#666',
+  badge: {
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 12,
   },
-  infoValue: {
-    fontSize: 16,
-    color: '#333',
+  badgeOn: {
+    backgroundColor: '#DCFCE7',
+  },
+  badgeOff: {
+    backgroundColor: '#F3F4F6',
+  },
+  badgeText: {
+    fontSize: 12,
     fontWeight: '500',
   },
-  editButton: {
-    backgroundColor: '#4A90E2',
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignItems: 'center',
-    marginTop: 15,
+  badgeTextOn: {
+    color: '#15803D',
   },
-  editButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
+  badgeTextOff: {
+    color: '#4B5563',
   },
+  settingValue: {
+    fontSize: 14,
+    color: '#6B7280',
+  },
+
+  // 로그아웃
   logoutButton: {
-    backgroundColor: '#fff',
-    paddingVertical: 12,
-    borderRadius: 8,
+    flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#ff4444',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    borderRadius: 24,
+    padding: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 12,
+    elevation: 5,
   },
-  logoutButtonText: {
-    color: '#ff4444',
+  logoutText: {
     fontSize: 16,
-    fontWeight: '600',
+    color: '#DC2626',
+    fontWeight: '500',
   },
-  footer: {
+
+  // 하단 네비 (실제로는 Tab Navigator가 표시됨)
+  bottomNavPlaceholder: {
+    display: 'none', // Tab Navigator 사용시 숨김
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 80,
+    paddingVertical: 16,
+  },
+  navItem: {
     alignItems: 'center',
-    paddingVertical: 30,
   },
-  version: {
+  navIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 4,
+    marginBottom: 4,
+  },
+  navIconInactive: {
+    backgroundColor: '#9CA3AF',
+  },
+  navIconActive: {
+    backgroundColor: '#9333EA',
+  },
+  navLabelInactive: {
     fontSize: 12,
-    color: '#999',
+    color: '#9CA3AF',
+  },
+  navLabelActive: {
+    fontSize: 12,
+    color: '#9333EA',
+  },
+
+  bottomSpacer: {
+    height: 20,
   },
 });
 
